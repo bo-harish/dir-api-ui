@@ -128,7 +128,7 @@ const getInitialColumnWidths = (): Record<string, number> => {
       localStorage.removeItem("lab_user_column_widths_v1");
       localStorage.removeItem("lab_user_column_widths_v2");
       localStorage.removeItem("lab_user_column_widths_v3");
-    } catch (e) {}
+    } catch (e) { }
 
     const saved = localStorage.getItem(LOCAL_STORAGE_WIDTHS_KEY);
     if (saved) {
@@ -149,7 +149,7 @@ const getInitialColumns = (): ColumnDefinition[] => {
       localStorage.removeItem("lab_user_table_columns_v7");
       localStorage.removeItem("lab_user_table_columns_v8");
       localStorage.removeItem("lab_user_table_columns_v9");
-    } catch (e) {}
+    } catch (e) { }
 
     const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (saved) {
@@ -320,7 +320,7 @@ const getLast30Days = () => {
   start.setDate(end.getDate() - 30);
 
   const pad = (n: number) => String(n).padStart(2, "0");
-  const formatInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const formatInput = (d: Date) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`;
 
   return {
     from: formatInput(start),
@@ -347,11 +347,19 @@ const getDefaultFilters = (): FilterState => {
 
 const formatFilterDate = (val: string) => {
   if (!val) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-    const [yyyy, mm, dd] = val.split("-");
-    return `${mm}-${dd}-${yyyy}`;
+  if (/^\d{4}[-/.]\d{2}[-/.]\d{2}$/.test(val)) {
+    const [yyyy, mm, dd] = val.split(/[-/.]/);
+    return `${mm}/${dd}/${yyyy}`;
+  }
+  if (/^\d{2}[-.]\d{2}[-.]\d{4}$/.test(val)) {
+    const [mm, dd, yyyy] = val.split(/[-.]/);
+    return `${mm}/${dd}/${yyyy}`;
   }
   return val;
+};
+
+const ensureMMDDYYYY = (val: string): string => {
+  return formatFilterDate(val);
 };
 
 const isAnyDateFilterSet = (filters: FilterState): boolean => {
@@ -751,6 +759,18 @@ const LabUserDashboard = () => {
   const updateDraft = (key: keyof FilterState, value: string) =>
     setDraftFilters((prev) => ({ ...prev, [key]: value }));
 
+  const handleDateBlur = (key: keyof FilterState) => {
+    setDraftFilters((prev) => {
+      const val = prev[key];
+      if (!val) return prev;
+      const formatted = ensureMMDDYYYY(val);
+      if (formatted !== val) {
+        return { ...prev, [key]: formatted };
+      }
+      return prev;
+    });
+  };
+
   const handleApply = () => {
     let toApply = draftFilters;
     if (!isAnyDateFilterSet(draftFilters)) {
@@ -1145,7 +1165,16 @@ const LabUserDashboard = () => {
               onOpenChange={(open) => {
                 setShowFilters(open);
                 if (open) {
-                  setDraftFilters(appliedFilters);
+                  setDraftFilters({
+                    ...appliedFilters,
+                    dateOfBirth: ensureMMDDYYYY(appliedFilters.dateOfBirth),
+                    collectedFrom: ensureMMDDYYYY(appliedFilters.collectedFrom),
+                    collectedTo: ensureMMDDYYYY(appliedFilters.collectedTo),
+                    receivedFrom: ensureMMDDYYYY(appliedFilters.receivedFrom),
+                    receivedTo: ensureMMDDYYYY(appliedFilters.receivedTo),
+                    reportedFrom: ensureMMDDYYYY(appliedFilters.reportedFrom),
+                    reportedTo: ensureMMDDYYYY(appliedFilters.reportedTo),
+                  });
                 }
               }}
             >
@@ -1153,11 +1182,10 @@ const LabUserDashboard = () => {
                 <Button
                   variant="outline"
                   size="sm"
-                  className={`h-9 gap-1.5 font-medium cursor-pointer transition-colors group ${
-                    appliedCount > 0
-                      ? "border-primary text-primary bg-primary/5 hover:bg-primary hover:text-white hover:border-primary"
-                      : "border-input bg-background text-foreground hover:bg-accent hover:text-white"
-                  }`}
+                  className={`h-9 gap-1.5 font-medium cursor-pointer transition-colors group ${appliedCount > 0
+                    ? "border-primary text-primary bg-primary/5 hover:bg-primary hover:text-white hover:border-primary"
+                    : "border-input bg-background text-foreground hover:bg-accent hover:text-white"
+                    }`}
                   aria-label="Toggle filters"
                 >
                   <Filter className="h-4 w-4 transition-colors group-hover:text-white" />
@@ -1218,9 +1246,10 @@ const LabUserDashboard = () => {
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Date of Birth</label>
                         <Input
-                          placeholder="MM/DD/YYYY"
+                          placeholder="mm/dd/yyyy"
                           value={draftFilters.dateOfBirth}
                           onChange={(e) => updateDraft("dateOfBirth", e.target.value)}
+                          onBlur={() => handleDateBlur("dateOfBirth")}
                           className="h-9 text-xs"
                         />
                       </div>
@@ -1248,27 +1277,63 @@ const LabUserDashboard = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Collected From</label>
-                        <Input type="date" value={draftFilters.collectedFrom} onChange={(e) => updateDraft("collectedFrom", e.target.value)} className="h-9 text-xs" />
+                        <Input
+                          placeholder="mm/dd/yyyy"
+                          value={draftFilters.collectedFrom}
+                          onChange={(e) => updateDraft("collectedFrom", e.target.value)}
+                          onBlur={() => handleDateBlur("collectedFrom")}
+                          className="h-9 text-xs"
+                        />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Collected To</label>
-                        <Input type="date" value={draftFilters.collectedTo} onChange={(e) => updateDraft("collectedTo", e.target.value)} className="h-9 text-xs" />
+                        <Input
+                          placeholder="mm/dd/yyyy"
+                          value={draftFilters.collectedTo}
+                          onChange={(e) => updateDraft("collectedTo", e.target.value)}
+                          onBlur={() => handleDateBlur("collectedTo")}
+                          className="h-9 text-xs"
+                        />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Received From</label>
-                        <Input type="date" value={draftFilters.receivedFrom} onChange={(e) => updateDraft("receivedFrom", e.target.value)} className="h-9 text-xs" />
+                        <Input
+                          placeholder="mm/dd/yyyy"
+                          value={draftFilters.receivedFrom}
+                          onChange={(e) => updateDraft("receivedFrom", e.target.value)}
+                          onBlur={() => handleDateBlur("receivedFrom")}
+                          className="h-9 text-xs"
+                        />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Received To</label>
-                        <Input type="date" value={draftFilters.receivedTo} onChange={(e) => updateDraft("receivedTo", e.target.value)} className="h-9 text-xs" />
+                        <Input
+                          placeholder="mm/dd/yyyy"
+                          value={draftFilters.receivedTo}
+                          onChange={(e) => updateDraft("receivedTo", e.target.value)}
+                          onBlur={() => handleDateBlur("receivedTo")}
+                          className="h-9 text-xs"
+                        />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Reported From</label>
-                        <Input type="date" value={draftFilters.reportedFrom} onChange={(e) => updateDraft("reportedFrom", e.target.value)} className="h-9 text-xs" />
+                        <Input
+                          placeholder="mm/dd/yyyy"
+                          value={draftFilters.reportedFrom}
+                          onChange={(e) => updateDraft("reportedFrom", e.target.value)}
+                          onBlur={() => handleDateBlur("reportedFrom")}
+                          className="h-9 text-xs"
+                        />
                       </div>
                       <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-muted-foreground">Reported To</label>
-                        <Input type="date" value={draftFilters.reportedTo} onChange={(e) => updateDraft("reportedTo", e.target.value)} className="h-9 text-xs" />
+                        <Input
+                          placeholder="mm/dd/yyyy"
+                          value={draftFilters.reportedTo}
+                          onChange={(e) => updateDraft("reportedTo", e.target.value)}
+                          onBlur={() => handleDateBlur("reportedTo")}
+                          className="h-9 text-xs"
+                        />
                       </div>
                     </div>
                   </div>

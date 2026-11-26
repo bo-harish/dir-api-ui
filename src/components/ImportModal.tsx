@@ -249,37 +249,27 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onOpenChange, ty
               </div>
             )}
 
-            {/* Template Download & Info */}
-            <div className="flex items-center justify-between pt-1 text-xs">
-              <span className="text-muted-foreground">Need the format specification?</span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (type === "specimen" || config.sampleTemplate.endsWith(".xlsx")) {
+            {/* Template Download & Info - Only shown for specimen import, hidden for import results */}
+            {type === "specimen" && (
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <span className="text-muted-foreground">Need the format specification?</span>
+                <button
+                  type="button"
+                  onClick={() => {
                     const a = document.createElement("a");
                     a.href = `${import.meta.env.BASE_URL}${config.sampleTemplate}`;
                     a.download = config.sampleTemplate;
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
-                  } else {
-                    const blob = new Blob(["id,specimenId,result\n1,TEST001,Negative\n"], {
-                      type: "text/csv;charset=utf-8;",
-                    });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = config.sampleTemplate;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 hover:underline font-medium cursor-pointer transition-colors"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download Template
-              </button>
-            </div>
+                  }}
+                  className="inline-flex items-center gap-1.5 text-primary hover:text-primary/80 hover:underline font-medium cursor-pointer transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download Template
+                </button>
+              </div>
+            )}
 
             {/* Footer Buttons */}
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-border/70">

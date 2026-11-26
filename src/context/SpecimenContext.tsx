@@ -11,7 +11,7 @@ interface SpecimenContextType {
   resetToDefault: () => void;
 }
 
-const STORAGE_KEY = "lab_user_specimens_data_v15";
+const STORAGE_KEY = "lab_user_specimens_data_v16";
 
 export const formatDateTime = (date: Date = new Date()): string => {
   const mm = String(date.getMonth() + 1).padStart(2, "0");
@@ -51,6 +51,7 @@ const cleanOldStorage = () => {
     localStorage.removeItem("lab_user_specimens_data_v12");
     localStorage.removeItem("lab_user_specimens_data_v13");
     localStorage.removeItem("lab_user_specimens_data_v14");
+    localStorage.removeItem("lab_user_specimens_data_v15");
   } catch (e) { }
 };
 

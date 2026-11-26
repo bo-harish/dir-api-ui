@@ -330,9 +330,9 @@ export const AddEditSpecimen = () => {
       errs.specimenId = "Specimen ID is required";
     }
 
-    // 8. SpecimenType
+    // 8. SpecimenType / CollectionMethod
     if (!formData.specimenType.trim()) {
-      errs.specimenType = "Specimen Type is required";
+      errs.specimenType = "Collection Method is required";
     }
 
     // 9. SpecimenCollectedDate
@@ -525,7 +525,7 @@ export const AddEditSpecimen = () => {
                 <CardTitle className="text-base font-semibold">Specimen & Order Information</CardTitle>
               </div>
               <CardDescription>
-                Primary specimen identifier, panel name, report title, dates, and specimen type.
+                Primary specimen identifier, panel name, report title, dates, and collection method.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -590,7 +590,7 @@ export const AddEditSpecimen = () => {
 
               <div>
                 <Label htmlFor="specimenType" className="text-xs font-semibold text-foreground">
-                  Specimen Type <span className="text-destructive">*</span>
+                  Collection Method <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="specimenType"

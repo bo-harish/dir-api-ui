@@ -1,9 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useSpecimenContext, formatDateTime, ensureDateTime } from "@/context/SpecimenContext";
-import { Specimen } from "@/data/mockSpecimens";
+import { Specimen, InternalNote } from "@/data/mockSpecimens";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Table,
   TableBody,
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Download, Printer, Pencil, ChevronDown, ChevronUp, User, ArrowLeft, FileText, Send, RefreshCw, Eye } from "lucide-react";
+import { Download, Printer, Pencil, ChevronDown, ChevronUp, User, ArrowLeft, FileText, Send, RefreshCw, Eye, MessageSquare } from "lucide-react";
 import LabHeader from "@/components/LabHeader";
 import emgenexLogo from "@/assets/emgenex-logo.png";
 import { toast } from "sonner";
@@ -79,6 +80,40 @@ const SpecimenDetail = () => {
   const lastName = specimen.patientLastName?.trim();
   const firstName = specimen.patientFirstName?.trim();
   const fullName = lastName && firstName ? `${lastName}, ${firstName}` : lastName || firstName || "—";
+
+  const defaultSpecimen4Notes: InternalNote[] = [
+    {
+      id: "note-1",
+      text: "At time of generation, the system automatically flagged the specimen as it identified one or more uncertain genotypes present in the report.",
+      author: "Emgenex LIS (Automatic)",
+      date: "11/13/2026 12:07 PM",
+      isAutomatic: true,
+    },
+  ];
+
+  const currentNotes: InternalNote[] =
+    specimen.internalNotes && specimen.internalNotes.length > 0
+      ? specimen.internalNotes
+      : specimen.id === "4" || specimen.specimenId === "test-rmdx-comp-20"
+        ? defaultSpecimen4Notes
+        : [];
+
+  const [newNoteText, setNewNoteText] = useState("");
+
+  const handleAddNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newNoteText.trim()) return;
+    const newNote: InternalNote = {
+      id: `note-${Date.now()}`,
+      text: newNoteText.trim(),
+      author: "Lab User",
+      date: formatDateTime(new Date()),
+    };
+    const updatedNotes = [...currentNotes, newNote];
+    updateSpecimen(specimen.id, { internalNotes: updatedNotes });
+    setNewNoteText("");
+    toast.success("Internal note added successfully!");
+  };
 
   const handleGenerateReport = () => {
     toast.info(`Generating report for ${specimen.specimenId}...`);
@@ -322,15 +357,30 @@ const SpecimenDetail = () => {
         {/* Tabs */}
         <Tabs defaultValue="results">
           <TabsList className="bg-transparent border-b border-border w-full justify-start rounded-none h-auto p-0 gap-0">
-            {["Results", "Ordered Panels", "Lab Profile"].map((tab) => (
-              <TabsTrigger
-                key={tab}
-                value={tab.toLowerCase().replace(/\s+/g, "-")}
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-4 py-3 text-sm font-medium text-muted-foreground cursor-pointer"
-              >
-                {tab}
-              </TabsTrigger>
-            ))}
+            <TabsTrigger
+              value="results"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-4 py-3 text-sm font-medium text-muted-foreground cursor-pointer"
+            >
+              Results
+            </TabsTrigger>
+            <TabsTrigger
+              value="ordered-panels"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-4 py-3 text-sm font-medium text-muted-foreground cursor-pointer"
+            >
+              Ordered Panels
+            </TabsTrigger>
+            <TabsTrigger
+              value="internal-notes"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-4 py-3 text-sm font-medium text-muted-foreground cursor-pointer"
+            >
+              Internal Notes ({currentNotes.length})
+            </TabsTrigger>
+            <TabsTrigger
+              value="lab-profile"
+              className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:shadow-none px-4 py-3 text-sm font-medium text-muted-foreground cursor-pointer"
+            >
+              Lab Profile
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="results" className="mt-6">
@@ -392,6 +442,72 @@ const SpecimenDetail = () => {
               <p className="text-sm text-muted-foreground">No data available.</p>
             </TabsContent>
           ))}
+
+          <TabsContent value="internal-notes" className="mt-6 space-y-5">
+            {/* Header */}
+            <div className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5 text-slate-700 dark:text-slate-300 fill-slate-700/20" />
+              <h3 className="text-base font-semibold text-foreground">
+                Internal Notes({currentNotes.length})
+              </h3>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      className="inline-flex items-center justify-center h-4 w-4 rounded-full bg-[#1e88e5] text-white text-[11px] font-bold cursor-help shadow-xs select-none"
+                    >
+                      ?
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs max-w-xs">
+                    Internal notes are only visible to laboratory staff and not included in patient reports.
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+
+            {/* Note Cards */}
+            <div className="space-y-3">
+              {currentNotes.map((note) => (
+                <div
+                  key={note.id}
+                  className="rounded-md bg-[#f8f9fa] dark:bg-card border border-[#e9ecef] dark:border-border p-4.5 text-sm"
+                >
+                  <p className="text-[13.5px] text-slate-800 dark:text-slate-100 font-normal leading-relaxed">
+                    {note.text}
+                  </p>
+                  <div className="mt-3.5 text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                    <span>by</span>
+                    <span className="font-semibold text-primary">
+                      {note.author}
+                    </span>
+                    <span>, {note.date}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Add note section */}
+            <form onSubmit={handleAddNote} className="space-y-3 pt-1">
+              <textarea
+                required
+                value={newNoteText}
+                onChange={(e) => setNewNoteText(e.target.value)}
+                placeholder="Add note"
+                rows={4}
+                className="w-full rounded-md border border-input bg-background p-3.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary focus-visible:border-primary resize-y"
+              />
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm px-6 h-9 cursor-pointer"
+                >
+                  Add
+                </Button>
+              </div>
+            </form>
+          </TabsContent>
 
           <TabsContent value="lab-profile" className="mt-6">
             <div className="border border-border rounded-md overflow-hidden bg-card shadow-xs">
