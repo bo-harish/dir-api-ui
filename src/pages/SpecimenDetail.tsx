@@ -468,16 +468,16 @@ const SpecimenDetail = () => {
             </div>
 
             {/* Note Cards */}
-            <div className="space-y-3">
+            <div className="space-y-4">
               {currentNotes.map((note) => (
                 <div
                   key={note.id}
-                  className="rounded-md bg-[#f8f9fa] dark:bg-card border border-[#e9ecef] dark:border-border p-4.5 text-sm"
+                  className="rounded-md bg-[#f8f9fa] dark:bg-card border border-[#e9ecef] dark:border-border px-6 py-5 text-sm"
                 >
-                  <p className="text-[13.5px] text-slate-800 dark:text-slate-100 font-normal leading-relaxed">
+                  <p className="text-[13.5px] text-slate-800 dark:text-slate-100 font-normal leading-relaxed mb-6">
                     {note.text}
                   </p>
-                  <div className="mt-3.5 text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                  <div className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
                     <span>by</span>
                     <span className="font-semibold text-primary">
                       {note.author}
@@ -489,7 +489,7 @@ const SpecimenDetail = () => {
             </div>
 
             {/* Add note section */}
-            <form onSubmit={handleAddNote} className="space-y-3 pt-1">
+            <form onSubmit={handleAddNote} className="space-y-3 pt-3">
               <textarea
                 required
                 value={newNoteText}
